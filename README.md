@@ -62,6 +62,7 @@ internal/agent/     ReAct loop, prompt, reply parser, Actor interface, MCPActor
 internal/trace/     JSONL run traces + ₹ cost model per model
 pkg/config/         env-driven config with defaults
 pkg/logger/         logrus setup (text or JSON)
+deploy/ecommerce/   Day 5 test cluster: Dockerfile + YAML for cart, catalog, redis, mongo
 docs/adr/           architecture decisions
 ```
 
@@ -82,6 +83,24 @@ Config comes from env vars: `LLM_BASE_URL` (default `http://localhost:11434`),
 `LLM_MODEL` (default `llama3.2:3b`), `MCP_K8S_SERVER` (default `bin/mcp-k8s`),
 `TRACE_DIR` (default `traces`), `LOG_LEVEL`, `LOG_FORMAT`.
 
+## The test cluster (Day 5)
+
+The agent needs something to watch: a slim copy of the
+[ecommerce](https://github.com/swathikrish753/ecommerce) app on minikube.
+
+```
+cart (8082) ──gRPC──▶ catalog (8081/9081) ──▶ mongo
+   └──────────────▶ redis
+```
+
+With the ecommerce repo cloned next to this one (`../ecommerce`):
+
+```sh
+make cluster-up     # minikube start, build images inside minikube, apply YAML, wait
+kubectl -n shop get pods
+make cluster-down   # delete the shop namespace
+```
+
 ## Test
 
 ```sh
@@ -97,7 +116,7 @@ as a real child process over stdio.
 | Phase | Days | What |
 |---|---|---|
 | 0. Foundations | 1-4 | ✅ LLM client · ✅ ReAct loop · ✅ MCP tools · ✅ tracing & token accounting |
-| 1. Environment | 5-6 | minikube + slim ecommerce app · read-only cluster tools |
+| 1. Environment | 5-6 | ✅ minikube + slim ecommerce app · read-only cluster tools |
 | 2. Diagnosis | 7-12 | failure classes · structured report · eval harness (20 injected failures) |
 | 3. Remediation | 13-18 | write tools · guardrails (dry-run, approval, allowlist) · remediation evals |
 | 4. Polish | 19-22 | memory · planning · local vs cloud model head-to-head · demo |

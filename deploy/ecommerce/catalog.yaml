@@ -1,0 +1,46 @@
+# catalog: lists products. Reads from Mongo. Answers HTTP on 8081 and gRPC on 9081.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog }
+  template:
+    metadata:
+      labels: { app: catalog }
+    spec:
+      containers:
+        - name: catalog
+          image: ecom/catalog:dev
+          imagePullPolicy: Never # image is built inside minikube, never pulled
+          env:
+            - { name: ECOM_SERVICE_NAME, value: catalog }
+            - { name: ECOM_HTTP_PORT, value: "8081" }
+            - { name: ECOM_GRPC_PORT, value: "9081" }
+            - { name: ECOM_MONGO_URI, value: "mongodb://ecom:ecom_pass@mongo:27017" }
+          ports:
+            - { name: http, containerPort: 8081 }
+            - { name: grpc, containerPort: 9081 }
+          readinessProbe: # "can I send you traffic?"
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe: # "are you still alive?" (restart if not)
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: shop
+spec:
+  selector: { app: catalog }
+  ports:
+    - { name: http, port: 8081 }
+    - { name: grpc, port: 9081 }

@@ -1,0 +1,5 @@
+# One folder ("namespace") for the whole shop, so we can find and delete it in one go.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
