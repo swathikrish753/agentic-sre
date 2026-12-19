@@ -81,7 +81,7 @@ func toArguments(t *mcp.Tool, input string) (map[string]any, error) {
 	}
 	prop := firstProperty(t)
 	if prop == "" {
-		return nil, fmt.Errorf("tool %q takes no input", t.Name)
+		return args, nil // tool takes no input: ignore what the model wrote ("none", "shop", ...)
 	}
 	args[prop] = input
 	return args, nil

@@ -12,7 +12,7 @@ measures how well it performs.
 ```
 cmd/copilot ──▶ Agent.Run (ReAct loop) ──▶ llm.Client ──▶ Ollama (local) / cloud model
                      │
-                     ├──▶ MCPActor ──stdio──▶ mcp-k8s (MCP server) ──▶ Kubernetes (Day 6)
+                     ├──▶ MCPActor ──stdio──▶ mcp-k8s (MCP server) ──▶ Kubernetes
                      └──▶ history []Message (the agent's working memory)
 ```
 
@@ -56,7 +56,7 @@ The summary line looks like this (values from a scripted test run, not a real mo
 ```
 cmd/copilot/        entrypoint: starts mcp-k8s, wires brain + hands + agent, runs one task
 cmd/mcp-k8s/        standalone MCP server over stdio (works with any MCP client)
-internal/tools/     MCP tool definitions: get_pods, get_logs (canned data until Day 6)
+internal/tools/     read-only cluster tools over client-go: get_pods, describe_pod, get_logs, get_events
 internal/llm/       Client interface + OllamaClient (net/http, streaming via NDJSON)
 internal/agent/     ReAct loop, prompt, reply parser, Actor interface, MCPActor
 internal/trace/     JSONL run traces + ₹ cost model per model
@@ -78,6 +78,10 @@ make build
 
 The copilot starts `bin/mcp-k8s` as a child process and talks MCP to it over
 stdin/stdout. `mcp-k8s` also works on its own with any MCP client.
+
+`mcp-k8s` reads the cluster with the same kubeconfig as kubectl (`$KUBECONFIG` or
+`~/.kube/config`; in-cluster ServiceAccount if neither exists) and looks in
+namespace `K8S_NAMESPACE` (default `shop`). All four tools are read-only.
 
 Config comes from env vars: `LLM_BASE_URL` (default `http://localhost:11434`),
 `LLM_MODEL` (default `llama3.2:3b`), `MCP_K8S_SERVER` (default `bin/mcp-k8s`),
@@ -116,7 +120,7 @@ as a real child process over stdio.
 | Phase | Days | What |
 |---|---|---|
 | 0. Foundations | 1-4 | ✅ LLM client · ✅ ReAct loop · ✅ MCP tools · ✅ tracing & token accounting |
-| 1. Environment | 5-6 | ✅ minikube + slim ecommerce app · read-only cluster tools |
+| 1. Environment | 5-6 | ✅ minikube + slim ecommerce app · ✅ read-only cluster tools |
 | 2. Diagnosis | 7-12 | failure classes · structured report · eval harness (20 injected failures) |
 | 3. Remediation | 13-18 | write tools · guardrails (dry-run, approval, allowlist) · remediation evals |
 | 4. Polish | 19-22 | memory · planning · local vs cloud model head-to-head · demo |

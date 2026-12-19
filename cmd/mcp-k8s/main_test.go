@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -11,31 +12,48 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// A kubeconfig that points nowhere: enough to start the binary, no cluster needed to list tools.
+const fakeKubeconfig = `apiVersion: v1
+kind: Config
+clusters: [{name: c, cluster: {server: "https://127.0.0.1:1"}}]
+users: [{name: u, user: {}}]
+contexts: [{name: x, context: {cluster: c, user: u}}]
+current-context: x
+`
+
 // Builds the real binary, starts it as a child process, and talks MCP to it over stdio.
 func TestServerOverStdio(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "mcp-k8s")
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "mcp-k8s")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
+	}
+	kubeconfig := filepath.Join(dir, "kubeconfig")
+	if err := os.WriteFile(kubeconfig, []byte(fakeKubeconfig), 0o600); err != nil {
+		t.Fatal(err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
+	cmd := exec.Command(bin)
+	cmd.Env = append(os.Environ(), "KUBECONFIG="+kubeconfig)
 	client := mcp.NewClient(&mcp.Implementation{Name: "stdio-test", Version: "v0"}, nil)
-	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.Command(bin)}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer session.Close()
 
-	res, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name:      "get_logs",
-		Arguments: map[string]any{"pod": "cart-7d9f8b6c5-x2k4p"},
-	})
+	res, err := session.ListTools(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := res.Content[0].(*mcp.TextContent).Text; !strings.Contains(got, "redis:6379") {
-		t.Fatalf("got %q", got)
+	var names []string
+	for _, tool := range res.Tools {
+		names = append(names, tool.Name)
+	}
+	if got := strings.Join(names, ","); got != "describe_pod,get_events,get_logs,get_pods" {
+		t.Fatalf("tools = %s", got)
 	}
 }
