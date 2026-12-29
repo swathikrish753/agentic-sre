@@ -56,7 +56,7 @@ The summary line looks like this (values from a scripted test run, not a real mo
 ```
 cmd/copilot/        entrypoint: starts mcp-k8s, wires brain + hands + agent, runs one task
 cmd/mcp-k8s/        standalone MCP server over stdio (works with any MCP client)
-internal/tools/     read-only cluster tools over client-go: get_pods, describe_pod, get_logs, get_events
+internal/tools/     read-only cluster tools over client-go: health_summary, get_pods, describe_pod, get_logs, get_events
 internal/llm/       Client interface + OllamaClient (net/http, streaming via NDJSON)
 internal/agent/     ReAct loop, prompt, reply parser, Actor interface, MCPActor
 internal/trace/     JSONL run traces + ₹ cost model per model
@@ -81,7 +81,7 @@ stdin/stdout. `mcp-k8s` also works on its own with any MCP client.
 
 `mcp-k8s` reads the cluster with the same kubeconfig as kubectl (`$KUBECONFIG` or
 `~/.kube/config`; in-cluster ServiceAccount if neither exists) and looks in
-namespace `K8S_NAMESPACE` (default `shop`). All four tools are read-only.
+namespace `K8S_NAMESPACE` (default `shop`). All five tools are read-only.
 
 Config comes from env vars: `LLM_BASE_URL` (default `http://localhost:11434`),
 `LLM_MODEL` (default `llama3.2:3b`), `MCP_K8S_SERVER` (default `bin/mcp-k8s`),

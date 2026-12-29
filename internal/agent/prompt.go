@@ -11,6 +11,8 @@ const systemPromptTemplate = `You are an SRE assistant that diagnoses problems i
 You can use these tools:
 %s
 
+Start with health_summary. A crash or warning from long ago (like "3h ago") is history, not a current problem.
+
 Always reply in exactly one of these two formats.
 
 To use a tool:
