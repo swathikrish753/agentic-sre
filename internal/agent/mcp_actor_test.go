@@ -48,7 +48,7 @@ func TestMCPActorAct(t *testing.T) {
 	a := newTestMCPActor(t)
 	ctx := context.Background()
 
-	if got := strings.Join(a.ToolNames(), ","); got != "describe_pod,get_events,get_logs,get_pods" {
+	if got := strings.Join(a.ToolNames(), ","); got != "describe_pod,get_events,get_logs,get_pods,health_summary" {
 		t.Fatalf("ToolNames = %s", got)
 	}
 

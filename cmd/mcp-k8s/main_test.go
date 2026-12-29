@@ -53,7 +53,7 @@ func TestServerOverStdio(t *testing.T) {
 	for _, tool := range res.Tools {
 		names = append(names, tool.Name)
 	}
-	if got := strings.Join(names, ","); got != "describe_pod,get_events,get_logs,get_pods" {
+	if got := strings.Join(names, ","); got != "describe_pod,get_events,get_logs,get_pods,health_summary" {
 		t.Fatalf("tools = %s", got)
 	}
 }

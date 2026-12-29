@@ -20,19 +20,21 @@ type PodInput struct {
 	Pod string `json:"pod" jsonschema:"exact pod name, as shown by get_pods"`
 }
 
-// NewServer builds an MCP server with the four read-only cluster tools.
+// NewServer builds an MCP server with the five read-only cluster tools.
 func NewServer(k8s kubernetes.Interface, namespace string) *mcp.Server {
 	c := &cluster{k8s: k8s, ns: namespace}
-	s := mcp.NewServer(&mcp.Implementation{Name: "mcp-k8s", Version: "v0.2.0"}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "mcp-k8s", Version: "v0.3.0"}, nil)
 
+	mcp.AddTool(s, &mcp.Tool{Name: "health_summary",
+		Description: "Start here. Says HEALTHY or UNHEALTHY, then one line per pod; old restarts are marked as history."}, c.healthSummary)
 	mcp.AddTool(s, &mcp.Tool{Name: "get_pods",
-		Description: "List pods with their ready count, status and restarts."}, c.getPods)
+		Description: "List pods with their ready count, status, restarts (with when the last crash was) and age."}, c.getPods)
 	mcp.AddTool(s, &mcp.Tool{Name: "describe_pod",
 		Description: "Show one pod's image, memory limit, container state, last crash reason and scheduling problems."}, c.describePod)
 	mcp.AddTool(s, &mcp.Tool{Name: "get_logs",
 		Description: "Show the last 30 log lines of one pod (from the previous run if it crashed)."}, c.getLogs)
 	mcp.AddTool(s, &mcp.Tool{Name: "get_events",
-		Description: "Show recent warning events in the namespace (crashes, failed pulls, scheduling)."}, c.getEvents)
+		Description: "Show recent warning events with how long ago each happened (crashes, failed pulls, scheduling)."}, c.getEvents)
 
 	return s
 }

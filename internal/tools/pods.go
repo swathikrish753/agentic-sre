@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	corev1 "k8s.io/api/core/v1"
@@ -21,17 +22,25 @@ func (c *cluster) getPods(ctx context.Context, _ *mcp.CallToolRequest, _ NoInput
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "%-30s %-6s %-18s %s\n", "NAME", "READY", "STATUS", "RESTARTS")
+	fmt.Fprintf(&b, "%-30s %-6s %-18s %-16s %s\n", "NAME", "READY", "STATUS", "RESTARTS", "AGE")
 	for _, p := range pods.Items {
 		ready, restarts := 0, 0
+		var lastCrash time.Time
 		for _, cs := range p.Status.ContainerStatuses {
 			if cs.Ready {
 				ready++
 			}
 			restarts += int(cs.RestartCount)
+			if t := cs.LastTerminationState.Terminated; t != nil && t.FinishedAt.After(lastCrash) {
+				lastCrash = t.FinishedAt.Time
+			}
 		}
 		readyCol := fmt.Sprintf("%d/%d", ready, len(p.Spec.Containers))
-		fmt.Fprintf(&b, "%-30s %-6s %-18s %d\n", p.Name, readyCol, podStatus(p), restarts)
+		restartCol := fmt.Sprint(restarts)
+		if restarts > 0 {
+			restartCol += " (" + ago(lastCrash) + ")" // like kubectl: "6 (2m ago)"
+		}
+		fmt.Fprintf(&b, "%-30s %-6s %-18s %-16s %s\n", p.Name, readyCol, podStatus(p), restartCol, ago(p.CreationTimestamp.Time))
 	}
 	return text(b.String()), nil, nil
 }
